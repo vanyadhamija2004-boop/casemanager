@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CareConnect — Case Management Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#2B3A42;
+    --bg:#F7F5F1;
+    --panel:#FFFFFF;
+    --sage:#7C9885;
+    --sage-dark:#5F7A68;
+    --amber:#D4A054;
+    --clay:#B85C4C;
+    --gray:#8B9299;
+    --line:#E4E0D8;
+    --line-soft:#EDEAE3;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    font-size:15px;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.display{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    letter-spacing:-0.01em;
+  }
+  .mono{font-family:'IBM Plex Mono',monospace;}
+
+  a{color:inherit;}
+  button{font-family:inherit;cursor:pointer;}
+
+  /* Layout */
+  .app{
+    display:grid;
+    grid-template-columns:240px 1fr;
+    min-height:100vh;
+  }
+  @media (max-width:820px){
+    .app{grid-template-columns:1fr;}
+    .sidebar{position:sticky;top:0;z-index:20;}
+  }
+
+  /* Sidebar */
+  .sidebar{
+    background:var(--ink);
+    color:#EDEAE3;
+    padding:28px 20px;
+    display:flex;
+    flex-direction:column;
+    gap:32px;
+  }
+  .brand{
+    display:flex;
+    flex-direction:column;
+    gap:2px;
+  }
+  .brand .display{
+    font-size:22px;
+    color:#fff;
+    line-height:1.1;
+  }
+  .brand .tag{
+    font-size:12px;
+    color:#A9B6A0;
+    letter-spacing:0.02em;
+  }
+  .nav{display:flex;flex-direction:column;gap:2px;}
+  .nav button{
+    all:unset;
+    padding:10px 12px;
+    border-radius:8px;
+    font-size:14px;
+    font-weight:500;
+    color:#C9D0CB;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    transition:background .15s ease, color .15s ease;
+  }
+  .nav button:hover{background:rgba(255,255,255,0.06);color:#fff;}
+  .nav button.active{background:var(--sage-dark);color:#fff;}
+  .nav .icon{width:16px;text-align:center;font-size:14px;opacity:.9;}
+
+  .sidebar-footer{
+    margin-top:auto;
+    font-size:12px;
+    color:#8A968E;
+    line-height:1.5;
+    border-top:1px solid rgba(255,255,255,0.08);
+    padding-top:16px;
+  }
+
+  /* Main */
+  .main{padding:32px 40px 80px;max-width:1180px;}
+  @media (max-width:820px){.main{padding:24px 20px 60px;}}
+
+  .view{display:none;}
+  .view.active{display:block;animation:fadein .25s ease;}
+  @keyframes fadein{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
+
+  .page-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    margin-bottom:28px;
+    gap:16px;
+    flex-wrap:wrap;
+  }
+  .page-head h1{font-size:28px;margin:0 0 4px;}
+  .page-head .sub{color:var(--gray);font-size:14px;}
+
+  .btn{
+    border:none;
+    background:var(--ink);
+    color:#fff;
+    padding:10px 18px;
+    border-radius:8px;
+    font-size:14px;
+    font-weight:600;
+    transition:transform .1s ease, opacity .15s ease;
+  }
+  .btn:hover{opacity:.9;}
+  .btn:active{transform:scale(.97);}
+  .btn.secondary{
+    background:transparent;
+    color:var(--ink);
+    border:1px solid var(--line);
+  }
+  .btn.secondary:hover{background:var(--line-soft);opacity:1;}
+  .btn.danger{background:var(--clay);}
+  .btn.small{padding:6px 12px;font-size:13px;border-radius:6px;}
+
+  /* Stat strip */
+  .stats{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:14px;
+    margin-bottom:32px;
+  }
+  @media (max-width:700px){.stats{grid-template-columns:repeat(2,1fr);}}
+  .stat{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:16px 18px;
+  }
+  .stat .num{font-family:'Fraunces',serif;font-size:30px;font-weight:600;line-height:1;}
+  .stat .label{font-size:12.5px;color:var(--gray);margin-top:6px;letter-spacing:.01em;}
+  .stat.urgent .num{color:var(--clay);}
+  .stat.attn .num{color:var(--amber);}
+  .stat.ok .num{color:var(--sage-dark);}
+
+  /* Priority queue - signature element */
+  .queue-title{
+    display:flex;
+    align-items:baseline;
+    gap:10px;
+    margin-bottom:14px;
+  }
+  .queue-title h2{font-size:19px;margin:0;}
+  .queue-title .count{font-size:13px;color:var(--gray);}
+
+  .queue{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    margin-bottom:40px;
+  }
+  .qrow{
+    background:var(--panel);
+    border-radius:10px;
+    display:grid;
+    grid-template-columns:6px 1fr auto auto;
+    align-items:center;
+    gap:18px;
+    padding:14px 18px;
+    border:1px solid var(--line);
+    transition:box-shadow .15s ease;
+  }
+  .qrow:hover{box-shadow:0 2px 10px rgba(43,58,66,0.06);}
+  .qrow .bar{
+    align-self:stretch;
+    border-radius:4px;
+    min-height:36px;
+  }
+  .qrow.p-urgent{border-left:none;}
+  .qrow.p-urgent .bar{background:var(--clay);}
+  .qrow.p-attention .bar{background:var(--amber);}
+  .qrow.p-steady .bar{background:var(--sage);}
+
+  .qrow .who{display:flex;flex-direction:column;gap:2px;}
+  .qrow .who .name{font-weight:600;font-size:15px;}
+  .qrow .who .why{font-size:13px;color:var(--gray);}
+  .qrow .when{font-size:12.5px;color:var(--gray);white-space:nowrap;}
+  .qrow .tag{
+    font-size:11px;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:.04em;
+    padding:4px 9px;
+    border-radius:20px;
+    white-space:nowrap;
+  }
+  .qrow.p-urgent .tag{background:#F4E3E0;color:var(--clay);}
+  .qrow.p-attention .tag{background:#F5E9D6;color:#9A7433;}
+  .qrow.p-steady .tag{background:#E7EEE7;color:var(--sage-dark);}
+
+  /* Section headers */
+  .section-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:14px;
+    flex-wrap:wrap;
+    gap:10px;
+  }
+  .section-head h2{font-size:19px;margin:0;}
+
+  .toolbar{
+    display:flex;
+    gap:10px;
+    margin-bottom:18px;
+    flex-wrap:wrap;
+  }
+  .search{
+    flex:1;
+    min-width:200px;
+    padding:9px 14px;
+    border-radius:8px;
+    border:1px solid var(--line);
+    background:var(--panel);
+    font-size:14px;
+    font-family:inherit;
+  }
+  select.search{max-width:180px;}
+
+  /* Client cards grid */
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+    gap:14px;
+  }
+  .card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:18px;
+    cursor:pointer;
+    transition:box-shadow .15s ease, border-color .15s ease;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+  .card:hover{box-shadow:0 4px 16px rgba(43,58,66,0.08);border-color:#D6D1C7;}
+  .card .top{display:flex;justify-content:space-between;align-items:flex-start;}
+  .card .name{font-family:'Fraunces',serif;font-weight:600;font-size:17px;}
+  .card .idline{font-size:12px;color:var(--gray);}
+  .card .meta{display:flex;flex-wrap:wrap;gap:6px;}
+  .pill{
+    font-size:11.5px;
+    padding:3px 9px;
+    border-radius:20px;
+    background:var(--line-soft);
+    color:var(--ink);
+    font-weight:500;
+  }
+  .pill.status-urgent{background:#F4E3E0;color:var(--clay);}
+  .pill.status-attention{background:#F5E9D6;color:#9A7433;}
+  .pill.status-steady{background:#E7EEE7;color:var(--sage-dark);}
+  .card .next{font-size:13px;color:var(--gray);border-top:1px solid var(--line-soft);padding-top:10px;margin-top:2px;}
+
+  /* Referrals table */
+  .table-wrap{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:12px;
+    overflow:hidden;
+  }
+  table{width:100%;border-collapse:collapse;font-size:14px;}
+  th{
+    text-align:left;
+    font-size:12px;
+    text-transform:uppercase;
+    letter-spacing:.04em;
+    color:var(--gray);
+    font-weight:600;
+    padding:12px 16px;
+    border-bottom:1px solid var(--line);
+    background:#FBFAF7;
+  }
+  td{padding:13px 16px;border-bottom:1px solid var(--line-soft);vertical-align:middle;}
+  tr:last-child td{border-bottom:none;}
+  .status-chip{
+    font-size:12px;
+    font-weight:600;
+    padding:4px 10px;
+    border-radius:20px;
+    display:inline-block;
+  }
+  .status-chip.pending{background:#F5E9D6;color:#9A7433;}
+  .status-chip.confirmed{background:#E7EEE7;color:var(--sage-dark);}
+  .status-chip.followup{background:#F4E3E0;color:var(--clay);}
+  .status-chip.complete{background:#E9EAEC;color:var(--gray);}
+
+  /* Modal / detail panel */
+  .overlay{
+    position:fixed;inset:0;
+    background:rgba(43,58,66,0.35);
+    display:none;
+    align-items:flex-start;
+    justify-content:center;
+    padding:40px 20px;
+    z-index:100;
+    overflow-y:auto;
+  }
+  .overlay.active{display:flex;}
+  .detail{
+    background:var(--panel);
+    border-radius:16px;
+    max-width:640px;
+    width:100%;
+    padding:32px;
+    position:relative;
+  }
+  .detail .close{
+    position:absolute;top:20px;right:20px;
+    background:none;border:none;font-size:20px;color:var(--gray);
+  }
+  .detail h2{font-size:24px;margin:0 0 2px;}
+  .detail .idline{font-size:13px;color:var(--gray);margin-bottom:18px;}
+  .detail-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:14px;
+    margin-bottom:20px;
+  }
+  .field{font-size:13.5px;}
+  .field .k{color:var(--gray);font-size:12px;text-transform:uppercase;letter-spacing:.03em;margin-bottom:3px;}
+  .field .v{font-weight:500;}
+  .notes-block{
+    background:var(--bg);
+    border-radius:10px;
+    padding:14px 16px;
+    font-size:14px;
+    margin-bottom:16px;
+  }
+  .notes-block .k{color:var(--gray);font-size:12px;text-transform:uppercase;letter-spacing:.03em;margin-bottom:8px;}
+  .note-entry{margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line-soft);}
+  .note-entry:last-child{border:none;margin:0;padding:0;}
+  .note-entry .when{font-size:11.5px;color:var(--gray);margin-bottom:2px;}
+  textarea{
+    width:100%;
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:10px 12px;
+    font-family:inherit;
+    font-size:14px;
+    resize:vertical;
+    min-height:60px;
+    margin-bottom:10px;
+  }
+
+  /* Empty states */
+  .empty{
+    text-align:center;
+    padding:60px 20px;
+    color:var(--gray);
+    background:var(--panel);
+    border:1px dashed var(--line);
+    border-radius:12px;
+  }
+  .empty .display{font-size:18px;color:var(--ink);margin-bottom:6px;}
+
+  /* Form modal */
+  .form-row{margin-bottom:14px;}
+  .form-row label{display:block;font-size:12.5px;color:var(--gray);text-transform:uppercase;letter-spacing:.03em;margin-bottom:5px;}
+  .form-row input, .form-row select{
+    width:100%;
+    padding:9px 12px;
+    border:1px solid var(--line);
+    border-radius:8px;
+    font-family:inherit;
+    font-size:14px;
+  }
+  .form-two{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;}
+
+  ::placeholder{color:#B7BCB9;}
+  :focus-visible{outline:2px solid var(--sage-dark);outline-offset:2px;}
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation:none !important;transition:none !important;}
+  }
+
+  /* Resource search */
+  .res-suggest-banner{
+    background:#EEF2ED;
+    border:1px solid #D6E0D3;
+    border-radius:10px;
+    padding:12px 16px;
+    font-size:13.5px;
+    color:var(--sage-dark);
+    margin-bottom:16px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:12px;
+    flex-wrap:wrap;
+  }
+  .res-suggest-banner strong{color:var(--ink);}
+  .res-card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:16px 18px;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+  .res-card .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+  .res-card .name{font-family:'Fraunces',serif;font-weight:600;font-size:16px;}
+  .res-card .cat{font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;color:var(--sage-dark);background:#E7EEE7;padding:3px 9px;border-radius:20px;white-space:nowrap;}
+  .res-card .desc{font-size:13.5px;color:var(--ink);}
+  .res-card .meta-row{font-size:12.5px;color:var(--gray);display:flex;flex-wrap:wrap;gap:14px;border-top:1px solid var(--line-soft);padding-top:8px;margin-top:2px;}
+  .res-card .match{font-size:12px;color:var(--sage-dark);font-weight:600;}
+
+  /* Print */
+  .print-only{display:none;}
+  @media print{
+    body *{visibility:hidden;}
+    #print-area, #print-area *{visibility:visible;}
+    #print-area{position:absolute;top:0;left:0;width:100%;padding:20px;}
+    .print-only{display:block;}
+    .no-print{display:none !important;}
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="sidebar">
+    <div class="brand">
+      <div class="display">CareConnect</div>
+      <div class="tag">Case Management Dashboard</div>
+    </div>
+    <div class="nav">
+      <button class="active" data-view="dashboard"><span class="icon">◆</span> Dashboard</button>
+      <button data-view="clients"><span class="icon">☰</span> Clients</button>
+      <button data-view="referrals"><span class="icon">↗</span> Referrals</button>
+      <button data-view="resources"><span class="icon">⌕</span> Find resources</button>
+    </div>
+    <div class="sidebar-footer">
+      Demo data only.<br>No real client information is stored here.
+    </div>
+  </div>
+
+  <div class="main">
+
+    <!-- DASHBOARD -->
+    <div class="view active" id="view-dashboard">
+      <div class="page-head">
+        <div>
+          <h1>Good morning</h1>
+          <div class="sub" id="today-line"></div>
+        </div>
+        <button class="btn" onclick="openClientForm()">+ Add client</button>
+      </div>
+
+      <div class="stats">
+        <div class="stat urgent"><div class="num" id="stat-urgent">0</div><div class="label">Need attention today</div></div>
+        <div class="stat attn"><div class="num" id="stat-attention">0</div><div class="label">Coming up this week</div></div>
+        <div class="stat ok"><div class="num" id="stat-steady">0</div><div class="label">Steady / on track</div></div>
+        <div class="stat"><div class="num" id="stat-referrals">0</div><div class="label">Open referrals</div></div>
+      </div>
+
+      <div class="queue-title">
+        <h2>Priority queue</h2>
+        <span class="count" id="queue-count"></span>
+      </div>
+      <div class="queue" id="queue-list"></div>
+    </div>
+
+    <!-- CLIENTS -->
+    <div class="view" id="view-clients">
+      <div class="page-head">
+        <div>
+          <h1>Clients</h1>
+          <div class="sub">Profiles, goals, and case history</div>
+        </div>
+        <button class="btn" onclick="openClientForm()">+ Add client</button>
+      </div>
+      <div class="toolbar">
+        <input class="search" id="client-search" placeholder="Search by name..." oninput="renderClients()">
+        <select class="search" id="client-filter" onchange="renderClients()">
+          <option value="all">All statuses</option>
+          <option value="urgent">Needs attention</option>
+          <option value="attention">Coming up</option>
+          <option value="steady">Steady</option>
+        </select>
+      </div>
+      <div class="grid" id="client-grid"></div>
+    </div>
+
+    <!-- REFERRALS -->
+    <div class="view" id="view-referrals">
+      <div class="page-head">
+        <div>
+          <h1>Referrals</h1>
+          <div class="sub">Community resources and their status</div>
+        </div>
+        <button class="btn" onclick="openReferralForm()">+ Add referral</button>
+      </div>
+      <div class="toolbar">
+        <select class="search" id="referral-filter" onchange="renderReferrals()">
+          <option value="all">All statuses</option>
+          <option value="Pending">Pending</option>
+          <option value="Confirmed">Confirmed</option>
+          <option value="Needs follow-up">Needs follow-up</option>
+          <option value="Complete">Complete</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Client</th><th>Resource</th><th>Type</th><th>Status</th><th>Last update</th><th></th></tr>
+          </thead>
+          <tbody id="referral-rows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- RESOURCES -->
+    <div class="view" id="view-resources">
+      <div class="page-head">
+        <div>
+          <h1>Find resources</h1>
+          <div class="sub">Community organizations and services, matched to client needs</div>
+        </div>
+      </div>
+
+      <div class="form-row" style="max-width:320px;">
+        <label>Suggest for client</label>
+        <select id="res-client-select" onchange="renderResources()">
+          <option value="">Browse all — no client selected</option>
+        </select>
+      </div>
+
+      <div id="res-suggest-banner-wrap"></div>
+
+      <div class="toolbar">
+        <input class="search" id="res-search" placeholder="Search resources, e.g. 'housing' or 'childcare'..." oninput="renderResources()">
+        <select class="search" id="res-category-filter" onchange="renderResources()">
+          <option value="all">All categories</option>
+        </select>
+      </div>
+
+      <div class="grid" id="res-grid"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Print area (hidden on screen, shown only when printing) -->
+<div id="print-area" class="print-only"></div>
+
+<!-- Client detail overlay -->
+<div class="overlay" id="detail-overlay">
+  <div class="detail" id="detail-content"></div>
+</div>
+
+<!-- Client add form overlay -->
+<div class="overlay" id="client-form-overlay">
+  <div class="detail">
+    <button class="close" onclick="closeOverlay('client-form-overlay')">✕</button>
+    <h2>Add client</h2>
+    <div class="idline">Create a new case profile</div>
+    <div class="form-row"><label>Full name</label><input id="f-name" placeholder="e.g. Jordan Ellis"></div>
+    <div class="form-two">
+      <div class="form-row"><label>Age</label><input id="f-age" type="number" placeholder="e.g. 34"></div>
+      <div class="form-row"><label>Priority</label>
+        <select id="f-priority">
+          <option value="steady">Steady</option>
+          <option value="attention">Coming up</option>
+          <option value="urgent">Needs attention</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row"><label>Primary goal</label><input id="f-goal" placeholder="e.g. Secure stable housing"></div>
+    <div class="form-row"><label>Services needed</label><input id="f-services" placeholder="e.g. Housing, mental health counseling"></div>
+    <div class="form-row"><label>Next step / reason for priority</label><input id="f-why" placeholder="e.g. Housing appointment Thursday"></div>
+    <div class="modal-actions">
+      <button class="btn secondary" onclick="closeOverlay('client-form-overlay')">Cancel</button>
+      <button class="btn" onclick="saveNewClient()">Save client</button>
+    </div>
+  </div>
+</div>
+
+<!-- Referral add form overlay -->
+<div class="overlay" id="referral-form-overlay">
+  <div class="detail">
+    <button class="close" onclick="closeOverlay('referral-form-overlay')">✕</button>
+    <h2>Add referral</h2>
+    <div class="idline">Log a new community resource referral</div>
+    <div class="form-row"><label>Client</label>
+      <select id="r-client"></select>
+    </div>
+    <div class="form-row"><label>Resource / organization</label><input id="r-resource" placeholder="e.g. Eastside Housing Coalition"></div>
+    <div class="form-two">
+      <div class="form-row"><label>Type</label><input id="r-type" placeholder="e.g. Housing"></div>
+      <div class="form-row"><label>Status</label>
+        <select id="r-status">
+          <option>Pending</option>
+          <option>Confirmed</option>
+          <option>Needs follow-up</option>
+          <option>Complete</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn secondary" onclick="closeOverlay('referral-form-overlay')">Cancel</button>
+      <button class="btn" onclick="saveNewReferral()">Save referral</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ---------- Demo data ----------
+let clients = [
+  {
+    id:"CM-1042", name:"Jordan Ellis", age:34, priority:"urgent",
+    goal:"Secure stable housing within 60 days",
+    services:["Housing", "Mental health counseling"],
+    history:"Two prior case management episodes (2022, 2024), both related to housing instability.",
+    reentry:"N/A",
+    why:"Housing authority appointment tomorrow at 10am — needs document checklist reviewed",
+    notes:[
+      {when:"Jul 28", text:"Called re: appointment. Confirmed transportation is arranged."},
+      {when:"Jul 21", text:"Submitted housing application. Awaiting income verification docs from client."}
+    ]
+  },
+  {
+    id:"CM-1039", name:"Priya Nataraj", age:27, priority:"urgent",
+    goal:"Maintain medication adherence and outpatient follow-up",
+    services:["Mental health counseling", "Medication management"],
+    history:"Discharged from inpatient stay 3 weeks ago.",
+    reentry:"Re-entered community Jul 10",
+    why:"Missed last two check-in calls — welfare check needed",
+    notes:[
+      {when:"Jul 24", text:"No answer, left voicemail. Will try home visit if no response by Wed."}
+    ]
+  },
+  {
+    id:"CM-1027", name:"Marcus Webb", age:51, priority:"attention",
+    goal:"Reconnect with family support system",
+    services:["Family counseling", "Transportation assistance"],
+    history:"Long-term client, stable for past 8 months.",
+    reentry:"N/A",
+    why:"Family counseling intake scheduled for Friday",
+    notes:[
+      {when:"Jul 26", text:"Client reports improved mood. Interested in vocational program referral."}
+    ]
+  },
+  {
+    id:"CM-1018", name:"Denise Alvarado", age:45, priority:"attention",
+    goal:"Complete vocational training program",
+    services:["Job training", "Childcare assistance"],
+    history:"One prior episode (2023), resolved successfully.",
+    reentry:"N/A",
+    why:"Program certificate expected this week — verify completion",
+    notes:[
+      {when:"Jul 20", text:"On track to finish training program by end of month."}
+    ]
+  },
+  {
+    id:"CM-1005", name:"Samuel Ito", age:39, priority:"steady",
+    goal:"Sustain independent living arrangement",
+    services:["Peer support group"],
+    history:"Stable for 14 months.",
+    reentry:"N/A",
+    why:"Routine monthly check-in",
+    notes:[
+      {when:"Jul 15", text:"Doing well. Attending peer support weekly."}
+    ]
+  },
+  {
+    id:"CM-0994", name:"Lena Brooks", age:29, priority:"steady",
+    goal:"Maintain employment and housing stability",
+    services:["Financial literacy coaching"],
+    history:"Graduated from active case management 4 months ago; light-touch check-ins only.",
+    reentry:"N/A",
+    why:"Quarterly check-in due next month",
+    notes:[
+      {when:"Jun 30", text:"Employed full-time for 6 months. Housing stable."}
+    ]
+  }
+];
+
+let referrals = [
+  {client:"Jordan Ellis", resource:"Eastside Housing Coalition", type:"Housing", status:"Confirmed", updated:"Jul 28"},
+  {client:"Jordan Ellis", resource:"Riverbend Community Clinic", type:"Mental health", status:"Pending", updated:"Jul 22"},
+  {client:"Priya Nataraj", resource:"Outpatient Psychiatry Assoc.", type:"Medication mgmt.", status:"Needs follow-up", updated:"Jul 24"},
+  {client:"Marcus Webb", resource:"Family First Counseling Center", type:"Family counseling", status:"Confirmed", updated:"Jul 26"},
+  {client:"Denise Alvarado", resource:"Westside Job Corps", type:"Job training", status:"Complete", updated:"Jul 20"},
+  {client:"Denise Alvarado", resource:"Bright Start Childcare", type:"Childcare", status:"Confirmed", updated:"Jul 15"},
+  {client:"Samuel Ito", resource:"Circle of Support Peer Group", type:"Peer support", status:"Complete", updated:"Jul 10"}
+];
+
+const priorityLabel = {urgent:"Needs attention", attention:"Coming up", steady:"Steady"};
+
+// ---------- Resource directory (demo data — general community resource types) ----------
+// Note: this is a sample/reference directory for demo purposes, not a live lookup of
+// real organizations near a specific address.
+const resourceDirectory = [
+  {name:"Eastside Housing Coalition", category:"Housing", desc:"Emergency and transitional housing placement, rental assistance applications.", keywords:["housing","shelter","rent","eviction","stable housing"], hours:"Mon–Fri, 9am–5pm", contact:"(555) 201-4488"},
+  {name:"Fresh Start Rapid Rehousing", category:"Housing", desc:"Short-term rental subsidies and move-in cost assistance for individuals exiting homelessness.", keywords:["housing","rent","homeless","move-in"], hours:"Mon–Thu, 8am–4pm", contact:"(555) 201-9021"},
+  {name:"Riverbend Community Clinic", category:"Mental health", desc:"Sliding-scale outpatient therapy, psychiatric evaluation, and medication management.", keywords:["mental health","counseling","therapy","psychiatric","medication"], hours:"Mon–Sat, 8am–6pm", contact:"(555) 340-1122"},
+  {name:"Outpatient Psychiatry Associates", category:"Mental health", desc:"Medication management and psychiatric follow-up for clients discharged from inpatient care.", keywords:["mental health","medication management","psychiatric","discharge"], hours:"Mon–Fri, 9am–5pm", contact:"(555) 340-7788"},
+  {name:"Circle of Support Peer Group", category:"Peer support", desc:"Weekly peer-led support groups for individuals managing mental health recovery.", keywords:["peer support","recovery","group","community"], hours:"Tuesdays, 6pm", contact:"(555) 388-2200"},
+  {name:"Family First Counseling Center", category:"Family counseling", desc:"Family therapy and reunification support services.", keywords:["family","counseling","reunification","relationships"], hours:"Mon–Fri, 10am–7pm", contact:"(555) 410-3345"},
+  {name:"Westside Job Corps", category:"Job training", desc:"Vocational training programs and job placement assistance in trades and office skills.", keywords:["job","training","employment","vocational","work"], hours:"Mon–Fri, 8am–4pm", contact:"(555) 501-6690"},
+  {name:"Bright Futures Career Center", category:"Job training", desc:"Resume building, interview coaching, and job fairs for adults re-entering the workforce.", keywords:["job","employment","resume","career","training"], hours:"Mon–Fri, 9am–5pm", contact:"(555) 501-2214"},
+  {name:"Bright Start Childcare", category:"Childcare", desc:"Subsidized childcare slots for parents in job training or employment.", keywords:["childcare","children","daycare","parent"], hours:"Mon–Fri, 6:30am–6pm", contact:"(555) 622-0099"},
+  {name:"Community Food Pantry Network", category:"Food assistance", desc:"Weekly grocery distribution and hot meal programs, no documentation required.", keywords:["food","pantry","meals","groceries","hunger"], hours:"Wed & Sat, 10am–2pm", contact:"(555) 733-4410"},
+  {name:"Legal Aid Society", category:"Legal aid", desc:"Free legal representation for housing, benefits, and family law matters.", keywords:["legal","eviction","benefits","court","rights"], hours:"Mon–Fri, 9am–4pm", contact:"(555) 844-5521"},
+  {name:"Financial Literacy Coaching Collective", category:"Financial coaching", desc:"One-on-one budgeting help, credit repair guidance, and benefits navigation.", keywords:["financial","budgeting","credit","money","benefits"], hours:"By appointment", contact:"(555) 955-3300"},
+  {name:"Metro Transportation Assistance Program", category:"Transportation", desc:"Bus passes and rideshare vouchers for medical appointments and job interviews.", keywords:["transportation","bus","rides","travel","appointments"], hours:"Mon–Fri, 8am–5pm", contact:"(555) 266-7781"},
+  {name:"Substance Use Recovery Center", category:"Substance use support", desc:"Outpatient substance use treatment, group sessions, and relapse prevention planning.", keywords:["substance use","recovery","addiction","sobriety","treatment"], hours:"Mon–Sat, 8am–8pm", contact:"(555) 377-9012"},
+  {name:"Community Health Navigators", category:"Healthcare access", desc:"Help enrolling in Medicaid/insurance and connecting to primary care providers.", keywords:["healthcare","insurance","medicaid","primary care","enrollment"], hours:"Mon–Fri, 9am–5pm", contact:"(555) 488-6620"}
+];
+
+function scoreResourceMatch(resource, client){
+  if(!client) return 0;
+  const haystack = (client.services.join(' ') + ' ' + client.goal + ' ' + client.why).toLowerCase();
+  let score = 0;
+  resource.keywords.forEach(kw=>{ if(haystack.includes(kw.toLowerCase())) score++; });
+  return score;
+}
+
+// ---------- Nav ----------
+document.querySelectorAll('.nav button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    document.getElementById('view-'+btn.dataset.view).classList.add('active');
+  });
+});
+
+// ---------- Date line ----------
+document.getElementById('today-line').textContent = new Date().toLocaleDateString('en-US',{weekday:'long', month:'long', day:'numeric'}) + " — here's what's on your caseload.";
+
+// ---------- Render: stats + queue ----------
+function renderDashboard(){
+  const urgent = clients.filter(c=>c.priority==='urgent');
+  const attention = clients.filter(c=>c.priority==='attention');
+  const steady = clients.filter(c=>c.priority==='steady');
+  document.getElementById('stat-urgent').textContent = urgent.length;
+  document.getElementById('stat-attention').textContent = attention.length;
+  document.getElementById('stat-steady').textContent = steady.length;
+  document.getElementById('stat-referrals').textContent = referrals.filter(r=>r.status!=='Complete').length;
+
+  const ordered = [...urgent, ...attention, ...steady];
+  document.getElementById('queue-count').textContent = `${ordered.length} active case${ordered.length!==1?'s':''}`;
+
+  const list = document.getElementById('queue-list');
+  list.innerHTML = ordered.map(c=>`
+    <div class="qrow p-${c.priority}" onclick="openClientDetail('${c.id}')">
+      <div class="bar"></div>
+      <div class="who">
+        <div class="name">${c.name}</div>
+        <div class="why">${c.why}</div>
+      </div>
+      <div class="when mono">${c.id}</div>
+      <div class="tag">${priorityLabel[c.priority]}</div>
+    </div>
+  `).join('');
+}
+
+// ---------- Render: clients ----------
+function renderClients(){
+  const search = document.getElementById('client-search').value.toLowerCase();
+  const filter = document.getElementById('client-filter').value;
+  let list = clients.filter(c=>c.name.toLowerCase().includes(search));
+  if(filter!=='all') list = list.filter(c=>c.priority===filter);
+
+  const grid = document.getElementById('client-grid');
+  if(list.length===0){
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><div class="display">No clients match this view</div>Try a different search or filter, or add a new client.</div>`;
+    return;
+  }
+  grid.innerHTML = list.map(c=>`
+    <div class="card" onclick="openClientDetail('${c.id}')">
+      <div class="top">
+        <div>
+          <div class="name">${c.name}</div>
+          <div class="idline mono">${c.id} · Age ${c.age}</div>
+        </div>
+        <span class="pill status-${c.priority}">${priorityLabel[c.priority]}</span>
+      </div>
+      <div class="meta">${c.services.map(s=>`<span class="pill">${s}</span>`).join('')}</div>
+      <div class="next">${c.why}</div>
+    </div>
+  `).join('');
+}
+
+// ---------- Render: referrals ----------
+function statusClass(s){
+  return {Pending:'pending', Confirmed:'confirmed', 'Needs follow-up':'followup', Complete:'complete'}[s] || 'pending';
+}
+function renderReferrals(){
+  const filter = document.getElementById('referral-filter').value;
+  let list = referrals;
+  if(filter!=='all') list = list.filter(r=>r.status===filter);
+
+  const rows = document.getElementById('referral-rows');
+  if(list.length===0){
+    rows.innerHTML = `<tr><td colspan="6"><div class="empty">No referrals match this filter.</div></td></tr>`;
+    return;
+  }
+  rows.innerHTML = list.map((r,i)=>`
+    <tr>
+      <td>${r.client}</td>
+      <td>${r.resource}</td>
+      <td>${r.type}</td>
+      <td><span class="status-chip ${statusClass(r.status)}">${r.status}</span></td>
+      <td class="mono">${r.updated}</td>
+      <td><button class="btn secondary small" onclick="cycleReferralStatus(${referrals.indexOf(r)})">Advance</button></td>
+    </tr>
+  `).join('');
+}
+
+function cycleReferralStatus(i){
+  const order = ["Pending","Confirmed","Needs follow-up","Complete"];
+  const cur = order.indexOf(referrals[i].status);
+  referrals[i].status = order[(cur+1)%order.length];
+  referrals[i].updated = new Date().toLocaleDateString('en-US',{month:'short', day:'numeric'});
+  renderReferrals();
+  renderDashboard();
+}
+
+// ---------- Client detail modal ----------
+function openClientDetail(id){
+  const c = clients.find(x=>x.id===id);
+  const content = document.getElementById('detail-content');
+  content.innerHTML = `
+    <button class="close" onclick="closeOverlay('detail-overlay')">✕</button>
+    <h2>${c.name}</h2>
+    <div class="idline mono">${c.id} · Age ${c.age} · <span class="pill status-${c.priority}">${priorityLabel[c.priority]}</span></div>
+    <div class="detail-grid">
+      <div class="field"><div class="k">Primary goal</div><div class="v">${c.goal}</div></div>
+      <div class="field"><div class="k">Services needed</div><div class="v">${c.services.join(', ')}</div></div>
+      <div class="field"><div class="k">Case history</div><div class="v">${c.history}</div></div>
+      <div class="field"><div class="k">Re-entry to community</div><div class="v">${c.reentry}</div></div>
+    </div>
+    <div class="notes-block">
+      <div class="k">Case notes</div>
+      <div id="notes-list">${c.notes.map(n=>`<div class="note-entry"><div class="when mono">${n.when}</div>${n.text}</div>`).join('')}</div>
+    </div>
+    <textarea id="new-note" placeholder="Add a case note..."></textarea>
+    <div class="modal-actions">
+      <button class="btn secondary" onclick="printClientSummary('${c.id}')">Print summary</button>
+      <button class="btn secondary" onclick="findResourcesFor('${c.id}')">Find resources</button>
+      <button class="btn secondary" onclick="closeOverlay('detail-overlay')">Close</button>
+      <button class="btn" onclick="addNote('${c.id}')">Add note</button>
+    </div>
+  `;
+  document.getElementById('detail-overlay').classList.add('active');
+}
+
+function printClientSummary(id){
+  const c = clients.find(x=>x.id===id);
+  const printArea = document.getElementById('print-area');
+  printArea.innerHTML = `
+    <div style="font-family:'Fraunces',serif;font-size:22px;font-weight:600;margin-bottom:2px;">${c.name}</div>
+    <div style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#555;margin-bottom:18px;">
+      ${c.id} · Age ${c.age} · ${priorityLabel[c.priority]} · Printed ${new Date().toLocaleDateString('en-US',{month:'short', day:'numeric', year:'numeric'})}
+    </div>
+    <div style="margin-bottom:14px;"><strong>Primary goal:</strong> ${c.goal}</div>
+    <div style="margin-bottom:14px;"><strong>Services needed:</strong> ${c.services.join(', ')}</div>
+    <div style="margin-bottom:14px;"><strong>Case history:</strong> ${c.history}</div>
+    <div style="margin-bottom:14px;"><strong>Re-entry to community:</strong> ${c.reentry}</div>
+    <div style="margin-bottom:8px;"><strong>Current status:</strong> ${c.why}</div>
+    <hr style="margin:20px 0;border:none;border-top:1px solid #ccc;">
+    <div style="font-weight:600;margin-bottom:10px;">Case notes</div>
+    ${c.notes.length ? c.notes.map(n=>`
+      <div style="margin-bottom:10px;">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:#555;">${n.when}</div>
+        <div>${n.text}</div>
+      </div>
+    `).join('') : '<div style="color:#777;">No case notes recorded yet.</div>'}
+  `;
+  window.print();
+}
+
+function addNote(id){
+  const c = clients.find(x=>x.id===id);
+  const val = document.getElementById('new-note').value.trim();
+  if(!val) return;
+  c.notes.unshift({when:new Date().toLocaleDateString('en-US',{month:'short', day:'numeric'}), text:val});
+  openClientDetail(id);
+  renderClients();
+}
+
+// ---------- Add client form ----------
+function openClientForm(){
+  document.getElementById('client-form-overlay').classList.add('active');
+}
+function saveNewClient(){
+  const name = document.getElementById('f-name').value.trim();
+  if(!name){ alert('Add a name to create the client profile.'); return; }
+  const age = document.getElementById('f-age').value || '—';
+  const priority = document.getElementById('f-priority').value;
+  const goal = document.getElementById('f-goal').value.trim() || 'Not yet defined';
+  const services = document.getElementById('f-services').value.split(',').map(s=>s.trim()).filter(Boolean);
+  const why = document.getElementById('f-why').value.trim() || 'Initial intake pending';
+
+  const newId = "CM-" + (1000 + clients.length + Math.floor(Math.random()*40));
+  clients.unshift({
+    id:newId, name, age, priority, goal,
+    services: services.length?services:['Not yet assessed'],
+    history:"New case — no prior history on file.",
+    reentry:"N/A", why, notes:[]
+  });
+  closeOverlay('client-form-overlay');
+  ['f-name','f-age','f-goal','f-services','f-why'].forEach(id=>document.getElementById(id).value='');
+  renderDashboard(); renderClients(); populateReferralClientSelect(); populateResourceControls();
+}
+
+// ---------- Add referral form ----------
+function populateReferralClientSelect(){
+  const sel = document.getElementById('r-client');
+  sel.innerHTML = clients.map(c=>`<option>${c.name}</option>`).join('');
+}
+function openReferralForm(){
+  populateReferralClientSelect();
+  document.getElementById('referral-form-overlay').classList.add('active');
+}
+function saveNewReferral(){
+  const client = document.getElementById('r-client').value;
+  const resource = document.getElementById('r-resource').value.trim();
+  if(!resource){ alert('Add a resource name to log the referral.'); return; }
+  const type = document.getElementById('r-type').value.trim() || 'General';
+  const status = document.getElementById('r-status').value;
+  referrals.unshift({client, resource, type, status, updated:new Date().toLocaleDateString('en-US',{month:'short', day:'numeric'})});
+  closeOverlay('referral-form-overlay');
+  ['r-resource','r-type'].forEach(id=>document.getElementById(id).value='');
+  renderReferrals(); renderDashboard();
+}
+
+// ---------- Overlay helpers ----------
+function closeOverlay(id){document.getElementById(id).classList.remove('active');}
+document.querySelectorAll('.overlay').forEach(o=>{
+  o.addEventListener('click', e=>{ if(e.target===o) o.classList.remove('active'); });
+});
+document.addEventListener('keydown', e=>{
+  if(e.key==='Escape') document.querySelectorAll('.overlay.active').forEach(o=>o.classList.remove('active'));
+});
+
+function findResourcesFor(clientId){
+  closeOverlay('detail-overlay');
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
+  document.querySelector('.nav button[data-view="resources"]').classList.add('active');
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-resources').classList.add('active');
+  populateResourceControls();
+  document.getElementById('res-client-select').value = clientId;
+  document.getElementById('res-search').value = '';
+  document.getElementById('res-category-filter').value = 'all';
+  renderResources();
+}
+
+// ---------- Resources view ----------
+function populateResourceControls(){
+  const clientSel = document.getElementById('res-client-select');
+  const current = clientSel.value;
+  clientSel.innerHTML = '<option value="">Browse all — no client selected</option>' +
+    clients.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
+  if(current) clientSel.value = current;
+
+  const cats = [...new Set(resourceDirectory.map(r=>r.category))].sort();
+  const catSel = document.getElementById('res-category-filter');
+  const curCat = catSel.value;
+  catSel.innerHTML = '<option value="all">All categories</option>' +
+    cats.map(c=>`<option value="${c}">${c}</option>`).join('');
+  catSel.value = curCat || 'all';
+}
+
+function renderResources(){
+  const clientId = document.getElementById('res-client-select').value;
+  const search = document.getElementById('res-search').value.toLowerCase();
+  const cat = document.getElementById('res-category-filter').value;
+  const client = clientId ? clients.find(c=>c.id===clientId) : null;
+
+  const bannerWrap = document.getElementById('res-suggest-banner-wrap');
+  if(client){
+    bannerWrap.innerHTML = `
+      <div class="res-suggest-banner">
+        <div>Showing matches for <strong>${client.name}</strong> based on services needed (${client.services.join(', ')}) and stated goal.</div>
+        <button class="btn secondary small" onclick="document.getElementById('res-client-select').value='';renderResources();">Clear</button>
+      </div>`;
+  } else {
+    bannerWrap.innerHTML = '';
+  }
+
+  let list = resourceDirectory.map(r=>({...r, score:scoreResourceMatch(r, client)}));
+
+  if(search){
+    list = list.filter(r =>
+      r.name.toLowerCase().includes(search) ||
+      r.category.toLowerCase().includes(search) ||
+      r.desc.toLowerCase().includes(search) ||
+      r.keywords.some(k=>k.toLowerCase().includes(search))
+    );
+  }
+  if(cat!=='all') list = list.filter(r=>r.category===cat);
+
+  if(client && !search && cat==='all'){
+    list.sort((a,b)=>b.score-a.score);
+  }
+
+  const grid = document.getElementById('res-grid');
+  if(list.length===0){
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><div class="display">No resources match this search</div>Try a broader term, or clear the category filter.</div>`;
+    return;
+  }
+  grid.innerHTML = list.map(r=>`
+    <div class="res-card">
+      <div class="top">
+        <div>
+          <div class="name">${r.name}</div>
+        </div>
+        <span class="cat">${r.category}</span>
+      </div>
+      <div class="desc">${r.desc}</div>
+      <div class="meta-row">
+        <span>${r.hours}</span>
+        <span class="mono">${r.contact}</span>
+        ${client && r.score>0 ? `<span class="match">Matches ${client.name}'s needs</span>` : ''}
+      </div>
+    </div>
+  `).join('');
+}
+
+// ---------- Init ----------
+renderDashboard();
+renderClients();
+renderReferrals();
+populateResourceControls();
+renderResources();
+</script>
+</body>
+</html>
